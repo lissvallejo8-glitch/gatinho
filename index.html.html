@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Carta - Feliz nosso dia</title>
+  <style>
+    :root{
+      --green-1:#eaf9ef;
+      --green-2:#c8f0d1;
+      --accent:#6bbf7a;
+      --paper:#fffdf8;
+      --heart:#ff7fb0;
+      --text:#2b2b2b;
+    }
+    html,body{height:100%;margin:0;font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+    body{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(255,255,255,0.3), transparent),
+                  linear-gradient(180deg,var(--green-1), var(--green-2));
+      padding:32px;
+    }
+
+    /* Container */
+    .scene{
+      width:360px;
+      max-width:92vw;
+      perspective:1200px;
+      position:relative;
+    }
+
+    /* Envelope */
+    .envelope{
+      width:100%;
+      height:220px;
+      position:relative;
+      transform-style:preserve-3d;
+      transition: transform 800ms cubic-bezier(.2,.9,.3,1);
+      cursor: pointer;
+    }
+
+    /* Back of envelope (card back) */
+    .envelope .back{
+      position:absolute; inset:0;
+      background: linear-gradient(180deg,#dff7e6,#c9f0d6);
+      border-radius:18px;
+      box-shadow: 0 12px 30px rgba(20,50,20,0.12);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      transform-origin:center;
+      z-index:1;
+    }
+
+    /* top flap */
+    .flap{
+      position:absolute;
+      left:50%;
+      top:0;
+      transform:translateX(-50%) translateZ(1px);
+      width:92%;
+      height:64%;
+      background: linear-gradient(180deg,#e6fff0,#c8f8d9);
+      border-radius:14px 14px 60% 60% / 16px 16px 6% 6%;
+      box-shadow: inset 0 -6px 14px rgba(0,0,0,0.03);
+      transform-origin: top center;
+      transition: transform 800ms cubic-bezier(.2,.9,.3,1);
+      z-index:3;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+    }
+
+    /* hearts pattern on flap */
+    .flap::before{
+      content:"";
+      position:absolute; inset:0;
+      background-image: radial-gradient(circle at 10% 20%, rgba(255,127,176,0.09) 0 6px, transparent 7px),
+                        radial-gradient(circle at 70% 60%, rgba(255,127,176,0.06) 0 6px, transparent 7px);
+      border-radius:inherit;
+      pointer-events:none;
+    }
+
+    /* small heart decorations */
+    .heart{
+      position:absolute;
+      width:14px;height:14px;
+      transform:rotate(-45deg) scale(1);
+      background:linear-gradient(180deg,var(--heart), #ff4b8b);
+      border-radius:3px 3px 0 0;
+      box-shadow:0 2px 6px rgba(0,0,0,0.08);
+    }
+    .heart:after, .heart:before{
+      content:"";
+      position:absolute;
+      width:14px;height:14px;
+      border-radius:50%;
+      background:inherit;
+    }
+    .heart:before{ top:-7px; left:0; }
+    .heart:after{ left:7px; top:0; }
+
+    /* positions */
+    .h1{ top:14px; left:28px; transform: rotate(-20deg) scale(0.9); opacity:0.95;}
+    .h2{ top:6px; right:28px; transform: rotate(10deg) scale(0.8); opacity:0.9;}
+    .h3{ bottom:10px; left:50%; transform: translateX(-50%) rotate(-6deg) scale(0.95); opacity:0.92;}
+
+    /* Letter paper that slides up when open */
+    .paper{
+      position:absolute;
+      left:50%;
+      top:50%;
+      transform: translate(-50%, 6%);
+      width:86%;
+      height:80%;
+      background:linear-gradient(180deg, var(--paper), #fffaf6);
+      border-radius:10px;
+      box-shadow: 0 10px 30px rgba(20,40,20,0.08);
+      padding:18px 18px 14px 18px;
+      z-index:2;
+      transition: transform 900ms cubic-bezier(.2,.9,.3,1), opacity 400ms;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+    }
+
+    /* When envelope has class open */
+    .scene.open .flap{ transform: translateX(-50%) rotateX(180deg) translateY(-6px); }
+    .scene.open .paper{ transform: translate(-50%, -34%); }
+
+    /* message area */
+    .message{
+      font-size:15px;
+      line-height:1.45;
+      color:var(--text);
+      overflow:auto;
+      padding-right:6px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* subtle header */
+    .paper .header{
+      font-weight:700;
+      color:var(--accent);
+      margin-bottom:10px;
+      text-align:center;
+      letter-spacing:0.2px;
+    }
+
+    /* small footer signature */
+    .signature{
+      margin-top:12px;
+      font-weight:600;
+      text-align:right;
+      color:#6a6a6a;
+      font-style:italic;
+    }
+
+    /* close button */
+    .controls{
+      display:flex;
+      gap:8px;
+      justify-content:center;
+      margin-top:12px;
+    }
+    .btn{
+      border:0;
+      padding:8px 12px;
+      border-radius:999px;
+      background:var(--accent);
+      color:white;
+      font-weight:600;
+      cursor:pointer;
+      box-shadow: 0 6px 16px rgba(107,191,122,0.18);
+      transition: transform 160ms ease;
+    }
+    .btn:active{ transform: translateY(1px) scale(0.998); }
+    .btn.ghost{
+      background:transparent;
+      color:var(--accent);
+      box-shadow:none;
+      border:2px solid rgba(107,191,122,0.12);
+    }
+
+    /* smaller note */
+    .hint{
+      text-align:center;
+      margin-top:10px;
+      font-size:13px;
+      color:rgba(30,40,30,0.6);
+    }
+
+    /* canvas confetti covers whole scene */
+    canvas.confetti{
+      position:absolute;
+      inset:0;
+      z-index:9999;
+      pointer-events:none;
+    }
+
+    /* responsive tweak */
+    @media (max-width:420px){
+      .envelope{ height:200px; }
+      .paper{ height:78%; }
+      .message{ font-size:14px; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="scene" id="scene" aria-label="Carta sorpresa">
+    <canvas class="confetti" id="confetti"></canvas>
+
+    <div class="envelope" id="envelope" role="button" tabindex="0" aria-pressed="false" aria-label="Abrir carta">
+      <div class="back" aria-hidden="true">
+        <div style="text-align:center;">
+          <h3 style="margin:0;color:rgba(20,60,30,0.9);">Feliz nosso dia</h3>
+          <p style="margin:6px 0 0;color:rgba(20,60,30,0.6)">Toca para abrir</p>
+        </div>
+      </div>
+
+      <div class="flap" aria-hidden="true">
+        <div class="heart h1"></div>
+        <div class="heart h2"></div>
+        <div class="heart h3"></div>
+      </div>
+
+      <div class="paper" id="paper" aria-live="polite">
+        <div class="header">Feliz nosso dia</div>
+        <div class="message" id="message">
+          Amorzinho 
+          <br><br>
+          Quê bonito compartilhar maís um mês junto com vc, cada dia ao seu lado sempre é especial, cheio de bonitos momentos que guardo sempre com muito carinho, sou grata com Deus por compartilhar com risadas, conversações profundas, conselhos e a vida. Vc é muito importante para mim amo e admiro muito vc, obrigada por sempre me escutar, me cuidar e me amar, que venham muitos mais meses juntos, com muitas mais histórias e muito amor.
+          <br><br>
+          Que Deus nos abençoe sempre.
+          <br><br>
+          Te amo, meu gatinho
+          <br>
+          Com amor, Faby
+        </div>
+
+        <div class="controls" aria-hidden="true">
+          <button class="btn" id="replay">Confeti otra vez</button>
+          <button class="btn ghost" id="close">Cerrar</button>
+        </div>
+        <div class="hint">Si el texto no cabe, desliza dentro de la hoja para ver todo.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Simple confetti implementation (no external libs)
+    (function(){
+      const scene = document.getElementById('scene');
+      const envelope = document.getElementById('envelope');
+      const confettiCanvas = document.getElementById('confetti');
+      const replayBtn = document.getElementById('replay');
+      const closeBtn = document.getElementById('close');
+
+      // Canvas setup
+      const ctx = confettiCanvas.getContext('2d');
+      function resizeCanvas(){
+        confettiCanvas.width = scene.clientWidth;
+        confettiCanvas.height = scene.clientHeight;
+        confettiCanvas.style.width = scene.clientWidth + 'px';
+        confettiCanvas.style.height = scene.clientHeight + 'px';
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // create confetti pieces
+      function createConfetti(){
+        const count = 80;
+        const pieces = [];
+        for(let i=0;i<count;i++){
+          pieces.push({
+            x: Math.random()*confettiCanvas.width,
+            y: -Math.random()*confettiCanvas.height,
+            w: 6 + Math.random()*10,
+            h: 6 + Math.random()*10,
+            rot: Math.random()*360,
+            rotSpeed: (Math.random()*6-3),
+            speed: 2 + Math.random()*4,
+            gravity: 0.03 + Math.random()*0.06,
+            vy: 0,
+            color: randomGreen()
+          });
+        }
+        return pieces;
+      }
+
+      function randomGreen(){
+        const palette = ["#b7f2c8","#9fe9b8","#6bd17f","#4fb46c","#8ee6a7","#d8fbe0"];
+        return palette[Math.floor(Math.random()*palette.length)];
+      }
+
+      let confettiPieces = [];
+      let confettiAnimating = false;
+      let rafId = null;
+
+      function startConfetti(){
+        confettiPieces = createConfetti();
+        confettiAnimating = true;
+        if(rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(tick);
+        // stop after some time
+        setTimeout(()=>{ confettiAnimating = false; }, 2800);
+      }
+
+      function tick(){
+        ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+        for(let p of confettiPieces){
+          p.vy += p.gravity;
+          p.y += p.vy + p.speed;
+          p.x += Math.sin(p.y*0.02 + p.rot)*0.8;
+          p.rot += p.rotSpeed;
+          ctx.save();
+          ctx.translate(p.x,p.y);
+          ctx.rotate(p.rot * Math.PI/180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+          ctx.restore();
+        }
+        // remove those off screen
+        confettiPieces = confettiPieces.filter(p => p.y < confettiCanvas.height + 60);
+        if(confettiAnimating || confettiPieces.length){
+          rafId = requestAnimationFrame(tick);
+        } else {
+          ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      // Interactions: open/close envelope
+      function openEnvelope(){
+        if(scene.classList.contains('open')) return;
+        scene.classList.add('open');
+        envelope.setAttribute('aria-pressed','true');
+        startConfetti();
+      }
+
+      function closeEnvelope(){
+        if(!scene.classList.contains('open')) return;
+        scene.classList.remove('open');
+        envelope.setAttribute('aria-pressed','false');
+      }
+
+      envelope.addEventListener('click', function(e){
+        // If click on controls, ignore (they are inside paper)
+        const path = e.composedPath ? e.composedPath() : (e.path || []);
+        // If already open and clicked inside paper controls, don't toggle here
+        if(scene.classList.contains('open')){
+          // do nothing (user should use close)
+        } else {
+          openEnvelope();
+        }
+      });
+
+      // accessibility: open with Enter/Space
+      envelope.addEventListener('keydown', function(e){
+        if(e.key === 'Enter' || e.key === ' '){
+          e.preventDefault();
+          if(scene.classList.contains('open')) closeEnvelope();
+          else openEnvelope();
+        }
+      });
+
+      replayBtn.addEventListener('click', function(e){
+        e.stopPropagation();
+        startConfetti();
+      });
+
+      closeBtn.addEventListener('click', function(e){
+        e.stopPropagation();
+        closeEnvelope();
+      });
+
+      // ensure canvas resizes properly when scene size changes (mobile rotate)
+      const ro = new ResizeObserver(resizeCanvas);
+      ro.observe(scene);
+
+      // Make message scrollable by touch and show focus outline if keyboard used
+      const msg = document.getElementById('message');
+      msg.setAttribute('tabindex','0');
+      msg.addEventListener('focus', ()=> msg.style.outline = '2px dashed rgba(107,191,122,0.25)');
+      msg.addEventListener('blur', ()=> msg.style.outline = 'none');
+
+      // initial subtle animation (nudge)
+      setTimeout(()=> {
+        envelope.style.transform = "translateY(-4px)";
+        setTimeout(()=> envelope.style.transform = "translateY(0)", 600);
+      }, 350);
+
+    })();
+  </script>
+</body>
+</html>
